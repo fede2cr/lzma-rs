@@ -5,7 +5,7 @@ pub trait LzBuffer<W>
 where
     W: io::Write,
 {
-    fn len(&self) -> usize;
+    fn len(&self) -> u64;
 
     /// Retrieve the last byte or return a default.
     fn last_or(&self, lit: u8) -> u8;
@@ -47,7 +47,7 @@ where
     /// Buffer memory limit
     memlimit: usize,
     /// Total number of bytes sent through the buffer
-    len: usize,
+    len: u64,
 }
 
 impl<W> LzAccumBuffer<W>
@@ -66,7 +66,7 @@ where
     /// Append bytes.
     pub fn append_bytes(&mut self, buf: &[u8]) {
         self.buf.extend_from_slice(buf);
-        self.len += buf.len();
+        self.len += buf.len() as u64;
     }
 
     /// Reset the internal dictionary.
@@ -82,7 +82,7 @@ impl<W> LzBuffer<W> for LzAccumBuffer<W>
 where
     W: io::Write,
 {
-    fn len(&self) -> usize {
+    fn len(&self) -> u64 {
         self.len
     }
 
@@ -110,7 +110,7 @@ where
     fn append_literal(&mut self, lit: u8) -> error::Result<()> {
         let new_len = self.len + 1;
 
-        if new_len > self.memlimit {
+        if new_len > self.memlimit as u64 {
             Err(error::Error::LzmaError(format!(
                 "exceeded memory limit of {}",
                 self.memlimit
@@ -138,7 +138,7 @@ where
             self.buf.push(x);
             offset += 1;
         }
-        self.len += len;
+        self.len += len as u64;
         Ok(())
     }
 
@@ -180,7 +180,7 @@ where
     /// Current position
     cursor: usize,
     /// Total number of bytes sent through the buffer
-    len: usize,
+    len: u64,
 }
 
 impl<W> LzCircularBuffer<W>
@@ -197,6 +197,21 @@ where
             cursor: 0,
             len: 0,
         }
+    }
+
+    /// Flush any buffered bytes to the sink and reset the dictionary.
+    ///
+    /// After calling `reset`, the buffer behaves as if it had just been created
+    /// with `from_stream`. This is used by LZMA2 chunks that request a
+    /// dictionary reset.
+    pub fn reset(&mut self) -> io::Result<()> {
+        if self.cursor > 0 {
+            self.stream.write_all(&self.buf[..self.cursor])?;
+        }
+        self.buf.clear();
+        self.cursor = 0;
+        self.len = 0;
+        Ok(())
     }
 
     fn get(&self, index: usize) -> u8 {
@@ -225,7 +240,7 @@ impl<W> LzBuffer<W> for LzCircularBuffer<W>
 where
     W: io::Write,
 {
-    fn len(&self) -> usize {
+    fn len(&self) -> u64 {
         self.len
     }
 
@@ -244,7 +259,7 @@ where
                 dist, self.dict_size
             )));
         }
-        if dist > self.len {
+        if (dist as u64) > self.len {
             return Err(error::Error::LzmaError(format!(
                 "Match distance {} is beyond output size {}",
                 dist, self.len
@@ -277,7 +292,7 @@ where
                 dist, self.dict_size
             )));
         }
-        if dist > self.len {
+        if (dist as u64) > self.len {
             return Err(error::Error::LzmaError(format!(
                 "LZ distance {} is beyond output size {}",
                 dist, self.len

@@ -281,7 +281,7 @@ impl DecoderState {
         rangecoder: &mut RangeDecoder<'_, R>,
         update: bool,
     ) -> error::Result<ProcessingStatus> {
-        let pos_state = output.len() & ((1 << self.lzma_props.pb) - 1);
+        let pos_state = (output.len() as usize) & ((1 << self.lzma_props.pb) - 1);
 
         // Literal
         if !rangecoder.decode_bit(
@@ -440,7 +440,7 @@ impl DecoderState {
     ) -> error::Result<()> {
         loop {
             if let Some(unpacked_size) = self.unpacked_size {
-                if output.len() as u64 >= unpacked_size {
+                if output.len() >= unpacked_size {
                     break;
                 }
             } else if match mode {
@@ -511,7 +511,7 @@ impl DecoderState {
         }
 
         if let Some(len) = self.unpacked_size {
-            if mode == ProcessingMode::Finish && len != output.len() as u64 {
+            if mode == ProcessingMode::Finish && len != output.len() {
                 return Err(error::Error::LzmaError(format!(
                     "Expected unpacked size of {} but decompressed to {}",
                     len,
@@ -533,7 +533,8 @@ impl DecoderState {
         let prev_byte = output.last_or(def_prev_byte) as usize;
 
         let mut result: usize = 1;
-        let lit_state = ((output.len() & ((1 << self.lzma_props.lp) - 1)) << self.lzma_props.lc)
+        let lit_state = (((output.len() as usize) & ((1 << self.lzma_props.lp) - 1))
+            << self.lzma_props.lc)
             + (prev_byte >> (8 - self.lzma_props.lc));
         let probs = &mut self.literal_probs[lit_state];
 

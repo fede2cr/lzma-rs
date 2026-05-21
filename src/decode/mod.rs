@@ -10,3 +10,6 @@ pub mod xz;
 
 #[cfg(feature = "stream")]
 pub mod stream;
+
+#[cfg(feature = "stream")]
+pub mod xz_stream;

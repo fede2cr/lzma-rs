@@ -37,6 +37,10 @@ pub mod decompress {
     #[cfg(feature = "stream")]
     #[cfg_attr(docsrs, doc(cfg(stream)))]
     pub use crate::decode::stream::Stream;
+
+    #[cfg(feature = "stream")]
+    #[cfg_attr(docsrs, doc(cfg(stream)))]
+    pub use crate::decode::xz_stream::XzStream;
 }
 
 /// Decompress LZMA data with default
